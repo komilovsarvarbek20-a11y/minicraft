@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherCraft 3D — Voxel Sandbox</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Three.js kutubxonasi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Bosh Menyu -->
+  <div id="main-menu" class="overlay-screen">
+    <div class="menu-card">
+      <div class="logo-badge">VOXEL ENGINE v2.6</div>
+      <h1 class="game-title">AETHER<span>CRAFT</span> 3D</h1>
+      <p class="subtitle">Cheksiz kashfiyot, qurilish va omon qolish dunyosi</p>
+
+      <div class="mode-selector">
+        <button id="btn-mode-survival" class="mode-btn active" data-mode="survival">⚔️ Survival</button>
+        <button id="btn-mode-creative" class="mode-btn" data-mode="creative">✨ Creative</button>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-play" class="primary-btn">▶ O'yinni Boshlash</button>
+        <button id="btn-continue" class="secondary-btn" style="display:none;">💾 Saqlangan O'yinni Davom Ettirish</button>
+        <button id="btn-settings" class="secondary-btn">⚙️ Sozlamalar</button>
+        <button id="btn-exit" class="danger-btn">🚪 Chiqish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sozlamalar Oynasi -->
+  <div id="settings-modal" class="overlay-screen hidden">
+    <div class="menu-card settings-card">
+      <h2>⚙️ O'yin Sozlamalari</h2>
+      <div class="setting-row">
+        <label for="opt-fov">Ko'rish burchagi (FOV): <span id="val-fov">75</span>°</label>
+        <input type="range" id="opt-fov" min="60" max="105" value="75" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-sens">Sichqoncha sezgirligi: <span id="val-sens">1.0</span></label>
+        <input type="range" id="opt-sens" min="0.2" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-render">Ko'rish masofasi: <span id="val-render">24</span> blok</label>
+        <input type="range" id="opt-render" min="16" max="36" step="4" value="24" />
+      </div>
+      <div class="setting-row checkbox-row">
+        <label for="opt-sound">Ovoz effektlari (Audio)</label>
+        <input type="checkbox" id="opt-sound" checked />
+      </div>
+      <button id="btn-close-settings" class="primary-btn">Saqlash va Yopish</button>
+    </div>
+  </div>
+
+  <!-- Pauza Menyusi (ESC) -->
+  <div id="pause-menu" class="overlay-screen hidden">
+    <div class="menu-card">
+      <h2>⏸ O'yin Pauzada</h2>
+      <p id="pause-mode-label" class="subtitle">Rejim: Survival</p>
+      <div class="menu-buttons">
+        <button id="btn-resume" class="primary-btn">▶ Davom Ettirish</button>
+        <button id="btn-toggle-mode" class="secondary-btn">🔄 Rejimni Almashtirish</button>
+        <button id="btn-save-game" class="secondary-btn">💾 Dunyoni Saqlash</button>
+        <button id="btn-pause-settings" class="secondary-btn">⚙️ Sozlamalar</button>
+        <button id="btn-quit-menu" class="danger-btn">🏠 Bosh Menyuga Qaytish</button>
+      </div>
+      <div id="save-toast" class="toast hidden">✅ O'yin muvaffaqiyatli saqlandi!</div>
+    </div>
+  </div>
+
+  <!-- O'lim Ekrani -->
+  <div id="death-screen" class="overlay-screen hidden">
+    <div class="menu-card death-card">
+      <h2>💀 Siz Halok Bo'ldingiz!</h2>
+      <p class="subtitle">Maxluqlar yoki balandlik sizni yengdi.</p>
+      <div class="menu-buttons">
+        <button id="btn-respawn" class="primary-btn">🔄 Qayta Tug'ilish (Respawn)</button>
+        <button id="btn-death-menu" class="danger-btn">🏠 Bosh Menyuga Qaytish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventar va Crafting Oynasi (E) -->
+  <div id="inventory-screen" class="overlay-screen hidden">
+    <div class="inventory-panel">
+      <div class="inv-header">
+        <h3>🎒 Inventar va Crafting</h3>
+        <span class="hint-badge">Yopish: [E] yoki [ESC]</span>
+      </div>
+
+      <div class="inv-top-section">
+        <!-- Crafting 2x2 -->
+        <div class="crafting-box">
+          <h4>🔨 Crafting (2x2)</h4>
+          <div class="crafting-area">
+            <div class="craft-grid" id="craft-grid"></div>
+            <div class="craft-arrow">➔</div>
+            <div class="slot result-slot" id="craft-result"></div>
+          </div>
+          <div class="recipe-hints">
+            <small><b>Retseptlar:</b> 1 Yog'och = 4 Taxta | 4 Taxta = Ish stoli | 2 Taxta (vertikal) = Tayoq | 3 Tosh + 2 Tayoq = Tosh Kirka</small>
+          </div>
+        </div>
+
+        <!-- Tezkor Retseptlar -->
+        <div class="quick-recipes">
+          <h4>📜 Tayyor Retseptlar (Bosing)</h4>
+          <div id="recipe-list" class="recipe-list"></div>
+        </div>
+      </div>
+
+      <!-- Asosiy Inventar (27 ta slot) -->
+      <h4>Sumka (Inventar)</h4>
+      <div class="inv-grid" id="main-inv-grid"></div>
+
+      <!-- Hotbar nusxasi (9 ta slot) -->
+      <h4>Tezkor Panel (Hotbar)</h4>
+      <div class="inv-grid hotbar-inv-grid" id="inv-hotbar-grid"></div>
+    </div>
+  </div>
+
+  <!-- O'yin ichidagi HUD -->
+  <div id="game-hud" class="hidden">
+    <div id="crosshair">+</div>
+
+    <div class="top-hud">
+      <div class="hud-pill" id="hud-time">☀️ Kun (12:00)</div>
+      <div class="hud-pill" id="hud-coords">XYZ: 0, 0, 0</div>
+      <div class="hud-pill" id="hud-mode">⚔️ Survival</div>
+      <div class="hud-pill" id="hud-fps">FPS: 60</div>
+    </div>
+
+    <div class="controls-guide">
+      <span><b>WASD</b>: Yurish</span>
+      <span><b>SPACE</b>: Sakrash</span>
+      <span><b>SHIFT</b>: Yugurish</span>
+      <span><b>LMB</b>: Sindirish</span>
+      <span><b>RMB</b>: Qo'yish / Yeyish</span>
+      <span><b>E</b>: Inventar</span>
+      <span><b>1-9</b>: Slot</span>
+      <span><b>ESC</b>: Pauza</span>
+    </div>
+
+    <!-- Pastki Status Barlar va Hotbar -->
+    <div class="bottom-hud">
+      <div id="survival-bars" class="status-bars">
+        <div class="bar-group" id="health-bar" title="Jon"></div>
+        <div class="bar-group" id="hunger-bar" title="Ochlik"></div>
+      </div>
+      <div id="selected-item-name" class="item-label">O't bloki</div>
+      <div id="hotbar" class="hotbar"></div>
+    </div>
+  </div>
+
+  <!-- Boshqaruv Skriptlari -->
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/mobs.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
